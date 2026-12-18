@@ -6,39 +6,39 @@ using Microsoft.EntityFrameworkCore;
 namespace EquipmentDesk.Wpf.ViewModels;
 
 /// <summary>
-/// Временная ViewModel этапа 2: проверяет, что DI, БД и привязки работают.
-/// Навигация и экраны появятся на следующих этапах.
+/// Главное окно. Хранит четыре экрана и общую кнопку обновления.
 /// </summary>
 public partial class MainViewModel : ObservableObject
 {
-    private readonly IDbContextFactory<AppDbContext> _dbFactory;
-
-    [ObservableProperty]
-    private string _status = "Проверка базы данных…";
-
     public MainViewModel(IDbContextFactory<AppDbContext> dbFactory)
     {
-        _dbFactory = dbFactory;
-        _ = RefreshAsync();
+        Equipment = new EquipmentViewModel(dbFactory);
+        Loans = new LoansViewModel(dbFactory);
+        Borrowers = new BorrowersViewModel(dbFactory);
+        Categories = new CategoriesViewModel(dbFactory);
+
+        _ = RefreshAllAsync();
     }
+
+    public EquipmentViewModel Equipment { get; }
+    public LoansViewModel Loans { get; }
+    public BorrowersViewModel Borrowers { get; }
+    public CategoriesViewModel Categories { get; }
 
     public string DatabasePath => AppPaths.DatabasePath;
 
+    [ObservableProperty] private string _status = "Загрузка…";
+
     [RelayCommand]
-    private async Task RefreshAsync()
+    private async Task RefreshAllAsync()
     {
-        try
-        {
-            await using var db = await _dbFactory.CreateDbContextAsync();
+        Status = "Обновление…";
 
-            var items = await db.EquipmentItems.CountAsync();
-            var openLoans = await db.Loans.CountAsync(l => l.ReturnedAtUtc == null);
+        await Categories.LoadAsync();
+        await Borrowers.LoadAsync();
+        await Equipment.LoadAsync();
+        await Loans.LoadAsync();
 
-            Status = $"База данных доступна. Экземпляров: {items}, открытых выдач: {openLoans}.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Ошибка доступа к БД: {ex.Message}";
-        }
+        Status = "Данные обновлены";
     }
 }

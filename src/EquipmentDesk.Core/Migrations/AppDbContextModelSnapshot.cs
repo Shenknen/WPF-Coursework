@@ -144,7 +144,12 @@ namespace EquipmentDesk.Core.Migrations
                         .IsUnique()
                         .HasFilter("[ReturnedAtUtc] IS NULL");
 
-                    b.ToTable("Loans");
+                    b.ToTable("Loans", t =>
+                        {
+                            t.HasCheckConstraint("CK_Loans_DueAfterIssued", "DueAtUtc > IssuedAtUtc");
+
+                            t.HasCheckConstraint("CK_Loans_ReturnedNotBeforeIssued", "ReturnedAtUtc IS NULL OR ReturnedAtUtc >= IssuedAtUtc");
+                        });
                 });
 
             modelBuilder.Entity("EquipmentDesk.Core.Models.LoanEvent", b =>

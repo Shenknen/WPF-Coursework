@@ -22,7 +22,6 @@ public class EquipmentService
             ? null 
             : item.SerialNumber.Trim();
 
-        
         if (string.IsNullOrWhiteSpace(item.Name))
             return(false, "Название оборудования не может быть пустым");
 
@@ -150,5 +149,127 @@ public class EquipmentService
             .OrderBy(e => e.InventoryNumber)
             .ThenBy(e => e.Id)
             .ToListAsync();
+    }
+
+    public async Task<EquipmentItem?> GetByIdAsync(int id)
+    {
+        return await _db.EquipmentItems
+            .AsNoTracking()
+            .Include(e => e.Category)
+            .FirstOrDefaultAsync(e => e.Id == id);
+    }
+
+    /// <summary>
+    /// Список для таблицы оборудования: поиск, фильтр категории и доступности.
+    /// Поиск по тексту выполняется в памяти, потому что SQLite не умеет
+    /// регистронезависимый LIKE для кириллицы.
+    /// </summary>
+    public async Task<List<EquipmentListItem>> SearchAsync(EquipmentFilter filter)
+    {
+        var now = DateTime.UtcNow;
+
+        IQueryable<EquipmentItem> query = _db.EquipmentItems.AsNoTracking();
+
+        if (filter.CategoryId is int categoryId)
+            query = query.Where(e => e.CategoryId == categoryId);
+
+        query = filter.Availability switch
+        {
+            EquipmentAvailabilityFilter.Available => query.Where(e =>
+                e.ServiceState == EquipmentServiceState.Operational &&
+                !_db.Loans.Any(l => l.EquipmentItemId == e.Id && l.ReturnedAtUtc == null)),
+
+            EquipmentAvailabilityFilter.Issued => query.Where(e =>
+                _db.Loans.Any(l => l.EquipmentItemId == e.Id && l.ReturnedAtUtc == null)),
+
+            EquipmentAvailabilityFilter.Overdue => query.Where(e =>
+                _db.Loans.Any(l => l.EquipmentItemId == e.Id &&
+                                   l.ReturnedAtUtc == null &&
+                                   l.DueAtUtc < now)),
+
+            EquipmentAvailabilityFilter.Maintenance => query.Where(e =>
+                e.ServiceState == EquipmentServiceState.Maintenance),
+
+            EquipmentAvailabilityFilter.Retired => query.Where(e =>
+                e.ServiceState == EquipmentServiceState.Retired),
+
+            _ => query
+        };
+
+        var items = await query
+            .Include(e => e.Category)
+            .OrderBy(e => e.InventoryNumber)
+            .ThenBy(e => e.Id)
+            .ToListAsync();
+
+        var ids = items.Select(i => i.Id).ToList();
+
+        var openLoans = ids.Count == 0
+            ? new List<EquipmentLoan>()
+            : await _db.Loans
+                .AsNoTracking()
+                .Where(l => l.ReturnedAtUtc == null && ids.Contains(l.EquipmentItemId))
+                .Include(l => l.Borrower)
+                .ToListAsync();
+
+        var loanByItem = openLoans.ToDictionary(l => l.EquipmentItemId);
+
+        var rows = items.Select(e =>
+        {
+            loanByItem.TryGetValue(e.Id, out var loan);
+
+            var isAvailable = e.ServiceState == EquipmentServiceState.Operational
+                              && loan is null;
+
+            return new EquipmentListItem(
+                e.Id,
+                e.InventoryNumber,
+                e.Name,
+                e.Category.Name,
+                e.ServiceState,
+                isAvailable,
+                loan?.Borrower.FullName,
+                loan?.DueAtUtc,
+                loan is not null && loan.DueAtUtc < now);
+        }).ToList();
+
+        var text = filter.SearchText?.Trim();
+
+        if (!string.IsNullOrEmpty(text))
+        {
+            rows = rows
+                .Where(r =>
+                    r.InventoryNumber.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                    r.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                    (r.HolderName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
+                .ToList();
+        }
+
+        return rows;
+    }
+
+    public async Task<(bool Success, string? Error)> DeleteAsync(int id)
+    {
+        var item = await _db.EquipmentItems.FindAsync(id);
+
+        if (item == null)
+            return (false, "Оборудование не найдено");
+
+        var wasIssued = await _db.Loans.AnyAsync(l => l.EquipmentItemId == id);
+
+        if (wasIssued)
+            return (false, "Оборудование участвовало в выдачах. Его можно только списать");
+
+        try
+        {
+            _db.EquipmentItems.Remove(item);
+            await _db.SaveChangesAsync();
+            return (true, null);
+        }
+        catch (DbUpdateException)
+        {
+            _db.ChangeTracker.Clear();
+            return (false, "Не удалось удалить оборудование");
+        }
     }
 }

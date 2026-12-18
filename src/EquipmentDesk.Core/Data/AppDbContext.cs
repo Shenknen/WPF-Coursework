@@ -57,6 +57,17 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(l => l.BorrowerId)
                 .OnDelete(DeleteBehavior.Restrict); 
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_Loans_DueAfterIssued",
+                    "DueAtUtc > IssuedAtUtc");
+
+                t.HasCheckConstraint(
+                    "CK_Loans_ReturnedNotBeforeIssued",
+                    "ReturnedAtUtc IS NULL OR ReturnedAtUtc >= IssuedAtUtc");
+            });
         });
 
         modelBuilder.Entity<EquipmentItem>()

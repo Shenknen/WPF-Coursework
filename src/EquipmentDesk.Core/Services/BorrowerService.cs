@@ -9,6 +9,8 @@ public class BorrowerService
     private readonly AppDbContext _db;
 
     public BorrowerService(AppDbContext db){ _db = db; }
+
+    
     public async Task<(bool Success, string? Error)> AddAsync(Borrower borrower)
     {
         borrower.FullName = borrower.FullName.Trim();
@@ -101,5 +103,30 @@ public class BorrowerService
             .OrderBy(b => b.FullName)
             .ThenBy(b => b.Id)
             .ToListAsync();
+    }
+
+    public async Task<(bool Success, string? Error)> DeleteAsync(int id)
+    {
+        var borrower = await _db.Borrowers.FindAsync(id);
+
+        if (borrower == null)
+            return (false, "Получатель не найден");
+
+        var hasLoans = await _db.Loans.AnyAsync(l => l.BorrowerId == id);
+
+        if (hasLoans)
+            return (false, "У получателя есть выдачи. Его можно только отключить");
+
+        try
+        {
+            _db.Borrowers.Remove(borrower);
+            await _db.SaveChangesAsync();
+            return (true, null);
+        }
+        catch (DbUpdateException)
+        {
+            _db.ChangeTracker.Clear();
+            return (false, "Не удалось удалить получателя");
+        }
     }
 }

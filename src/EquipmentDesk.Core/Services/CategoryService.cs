@@ -74,4 +74,29 @@ public class CategoryService
             .ThenBy(c => c.Id)
             .ToListAsync();
     }
+
+    public async Task<(bool Success, string? Error)> DeleteAsync(int id)
+    {
+        var category = await _db.Categories.FindAsync(id);
+
+        if (category == null)
+            return (false, "Категория не найдена");
+
+        var hasItems = await _db.EquipmentItems.AnyAsync(e => e.CategoryId == id);
+
+        if (hasItems)
+            return (false, "В категории есть оборудование. Сначала перенесите его в другую категорию");
+
+        try
+        {
+            _db.Categories.Remove(category);
+            await _db.SaveChangesAsync();
+            return (true, null);
+        }
+        catch (DbUpdateException)
+        {
+            _db.ChangeTracker.Clear();
+            return (false, "Не удалось удалить категорию");
+        }
+    }
 }

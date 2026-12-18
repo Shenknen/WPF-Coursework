@@ -57,6 +57,7 @@ public partial class App : Application
         var factory = _services!.GetRequiredService<IDbContextFactory<AppDbContext>>();
         await using var db = await factory.CreateDbContextAsync();
         await db.Database.MigrateAsync();
+        await DemoDataSeeder.SeedAsync(db);
     }
 
     protected override void OnExit(ExitEventArgs e)

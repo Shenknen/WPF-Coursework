@@ -1,0 +1,66 @@
+<UserControl x:Class="EquipmentDesk.Wpf.Views.BorrowersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="340" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Grid.Column="0" Margin="0,0,8,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <DataGrid Grid.Row="0"
+                      ItemsSource="{Binding Rows}"
+                      SelectedItem="{Binding SelectedBorrower, Mode=TwoWay}"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      IsReadOnly="True"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="All">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="ФИО" Binding="{Binding FullName}" Width="*" />
+                    <DataGridTextColumn Header="Группа / подразделение" Binding="{Binding GroupOrDepartment}" Width="180" />
+                    <DataGridTextColumn Header="Контакт" Binding="{Binding Contact}" Width="200" />
+                    <DataGridCheckBoxColumn Header="Активен" Binding="{Binding IsActive}" Width="80" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock Grid.Row="1" Text="{Binding Status}" Margin="0,6,0,0" />
+        </Grid>
+
+        <StackPanel Grid.Column="1">
+            <TextBlock Text="Карточка получателя" FontWeight="Bold" Margin="0,0,0,8" />
+
+            <TextBlock Text="ФИО" />
+            <TextBox Margin="0,2,0,8"
+                     Text="{Binding FormFullName, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="Группа / подразделение" />
+            <TextBox Margin="0,2,0,8"
+                     Text="{Binding FormGroup, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="Контакт" />
+            <TextBox Margin="0,2,0,8"
+                     Text="{Binding FormContact, UpdateSourceTrigger=PropertyChanged}" />
+
+            <CheckBox Content="Активен (можно выдавать оборудование)"
+                      IsChecked="{Binding FormIsActive, Mode=TwoWay}"
+                      Margin="0,0,0,10" />
+
+            <WrapPanel>
+                <Button Content="Добавить" Padding="12,3" Margin="0,0,4,4"
+                        Command="{Binding AddCommand}" />
+                <Button Content="Сохранить" Padding="12,3" Margin="0,0,4,4"
+                        Command="{Binding UpdateCommand}" />
+                <Button Content="Удалить" Padding="12,3" Margin="0,0,4,4"
+                        Command="{Binding DeleteCommand}" />
+                <Button Content="Очистить" Padding="12,3" Margin="0,0,4,4"
+                        Command="{Binding ClearFormCommand}" />
+            </WrapPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

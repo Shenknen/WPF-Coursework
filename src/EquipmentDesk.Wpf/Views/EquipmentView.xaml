@@ -1,0 +1,120 @@
+<UserControl x:Class="EquipmentDesk.Wpf.Views.EquipmentView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:EquipmentDesk.Core.Services;assembly=EquipmentDesk.Core"
+             xmlns:models="clr-namespace:EquipmentDesk.Core.Models;assembly=EquipmentDesk.Core">
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="340" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Grid.Column="0" Margin="0,0,8,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <WrapPanel Grid.Row="0" Margin="0,0,0,8">
+                <TextBlock Text="Поиск:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <TextBox Width="160" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Text="Категория:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <ComboBox Width="140" Margin="0,0,8,0"
+                          ItemsSource="{Binding Categories}"
+                          DisplayMemberPath="Name"
+                          SelectedItem="{Binding FilterCategory, Mode=TwoWay}" />
+
+                <TextBlock Text="Доступность:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <ComboBox Width="130" Margin="0,0,8,0"
+                          SelectedValue="{Binding FilterAvailability, Mode=TwoWay}"
+                          SelectedValuePath="Tag">
+                    <ComboBoxItem Content="Все" Tag="{x:Static svc:EquipmentAvailabilityFilter.All}" />
+                    <ComboBoxItem Content="Свободно" Tag="{x:Static svc:EquipmentAvailabilityFilter.Available}" />
+                    <ComboBoxItem Content="Выдано" Tag="{x:Static svc:EquipmentAvailabilityFilter.Issued}" />
+                    <ComboBoxItem Content="Просрочено" Tag="{x:Static svc:EquipmentAvailabilityFilter.Overdue}" />
+                    <ComboBoxItem Content="На обслуживании" Tag="{x:Static svc:EquipmentAvailabilityFilter.Maintenance}" />
+                    <ComboBoxItem Content="Списано" Tag="{x:Static svc:EquipmentAvailabilityFilter.Retired}" />
+                </ComboBox>
+
+                <Button Content="Найти" Padding="12,2" Margin="0,0,4,0"
+                        Command="{Binding LoadCommand}" />
+                <Button Content="Сбросить" Padding="12,2"
+                        Command="{Binding ResetFilterCommand}" />
+            </WrapPanel>
+
+            <DataGrid Grid.Row="1"
+                      ItemsSource="{Binding Rows}"
+                      SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      IsReadOnly="True"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="All">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Номер" Binding="{Binding InventoryNumber}" Width="100" />
+                    <DataGridTextColumn Header="Название" Binding="{Binding Name}" Width="*" />
+                    <DataGridTextColumn Header="Категория" Binding="{Binding CategoryName}" Width="130" />
+                    <DataGridTextColumn Header="Состояние" Binding="{Binding StateText}" Width="120" />
+                    <DataGridTextColumn Header="Доступность" Binding="{Binding AvailabilityText}" Width="110" />
+                    <DataGridTextColumn Header="Держатель" Binding="{Binding HolderName}" Width="170" />
+                    <DataGridTextColumn Header="Срок" Binding="{Binding DueText}" Width="130" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock Grid.Row="2" Text="{Binding Status}" Margin="0,6,0,0" />
+        </Grid>
+
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Карточка оборудования" FontWeight="Bold" Margin="0,0,0,8" />
+
+                <TextBlock Text="Название" />
+                <TextBox Margin="0,2,0,8"
+                         Text="{Binding FormName, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Text="Инвентарный номер" />
+                <TextBox Margin="0,2,0,8"
+                         Text="{Binding FormInventoryNumber, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Text="Серийный номер" />
+                <TextBox Margin="0,2,0,8"
+                         Text="{Binding FormSerialNumber, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Text="Место хранения" />
+                <TextBox Margin="0,2,0,8"
+                         Text="{Binding FormStorageLocation, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Text="Категория" />
+                <ComboBox Margin="0,2,0,8"
+                          ItemsSource="{Binding Categories}"
+                          DisplayMemberPath="Name"
+                          SelectedItem="{Binding FormCategory, Mode=TwoWay}" />
+
+                <TextBlock Text="Техническое состояние" />
+                <ComboBox Margin="0,2,0,8"
+                          SelectedValue="{Binding FormState, Mode=TwoWay}"
+                          SelectedValuePath="Tag">
+                    <ComboBoxItem Content="Исправно" Tag="{x:Static models:EquipmentServiceState.Operational}" />
+                    <ComboBoxItem Content="На обслуживании" Tag="{x:Static models:EquipmentServiceState.Maintenance}" />
+                    <ComboBoxItem Content="Списано" Tag="{x:Static models:EquipmentServiceState.Retired}" />
+                </ComboBox>
+
+                <WrapPanel Margin="0,4,0,0">
+                    <Button Content="Добавить" Padding="12,3" Margin="0,0,4,4"
+                            Command="{Binding AddCommand}" />
+                    <Button Content="Сохранить" Padding="12,3" Margin="0,0,4,4"
+                            Command="{Binding UpdateCommand}" />
+                    <Button Content="Сменить состояние" Padding="12,3" Margin="0,0,4,4"
+                            Command="{Binding ChangeStateCommand}" />
+                    <Button Content="Удалить" Padding="12,3" Margin="0,0,4,4"
+                            Command="{Binding DeleteCommand}" />
+                    <Button Content="Очистить" Padding="12,3" Margin="0,0,4,4"
+                            Command="{Binding ClearFormCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

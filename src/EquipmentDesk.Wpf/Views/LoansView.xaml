@@ -1,0 +1,146 @@
+<UserControl x:Class="EquipmentDesk.Wpf.Views.LoansView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:EquipmentDesk.Core.Services;assembly=EquipmentDesk.Core">
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="360" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Grid.Column="0" Margin="0,0,8,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <WrapPanel Grid.Row="0" Margin="0,0,0,8">
+                <TextBlock Text="Поиск:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <TextBox Width="180" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Text="Состояние:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <ComboBox Width="140" Margin="0,0,8,0"
+                          SelectedValue="{Binding FilterState, Mode=TwoWay}"
+                          SelectedValuePath="Tag">
+                    <ComboBoxItem Content="Все" Tag="{x:Static svc:LoanStateFilter.All}" />
+                    <ComboBoxItem Content="Открытые" Tag="{x:Static svc:LoanStateFilter.Open}" />
+                    <ComboBoxItem Content="Закрытые" Tag="{x:Static svc:LoanStateFilter.Closed}" />
+                    <ComboBoxItem Content="Просроченные" Tag="{x:Static svc:LoanStateFilter.Overdue}" />
+                </ComboBox>
+
+                <Button Content="Найти" Padding="12,2" Margin="0,0,4,0"
+                        Command="{Binding LoadCommand}" />
+                <Button Content="Сбросить" Padding="12,2"
+                        Command="{Binding ResetFilterCommand}" />
+            </WrapPanel>
+
+            <TextBlock Grid.Row="1" Text="{Binding CountsText}" Margin="0,0,0,6" />
+
+            <DataGrid Grid.Row="2"
+                      ItemsSource="{Binding Rows}"
+                      SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      IsReadOnly="True"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="All">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Номер" Binding="{Binding InventoryNumber}" Width="90" />
+                    <DataGridTextColumn Header="Оборудование" Binding="{Binding EquipmentName}" Width="*" />
+                    <DataGridTextColumn Header="Получатель" Binding="{Binding BorrowerName}" Width="170" />
+                    <DataGridTextColumn Header="Выдано" Binding="{Binding IssuedText}" Width="125" />
+                    <DataGridTextColumn Header="Срок" Binding="{Binding DueText}" Width="125" />
+                    <DataGridTextColumn Header="Возврат" Binding="{Binding ReturnedText}" Width="125" />
+                    <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}" Width="90" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock Grid.Row="3" Text="{Binding Status}" Margin="0,6,0,0" />
+        </Grid>
+
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <GroupBox Header="Выдать оборудование" Padding="6" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="Оборудование" />
+                        <ComboBox Margin="0,2,0,8"
+                                  ItemsSource="{Binding AvailableItems}"
+                                  SelectedItem="{Binding IssueItem, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <Run Text="{Binding InventoryNumber}" />
+                                        <Run Text=" — " />
+                                        <Run Text="{Binding Name}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <TextBlock Text="Получатель" />
+                        <ComboBox Margin="0,2,0,8"
+                                  ItemsSource="{Binding ActiveBorrowers}"
+                                  DisplayMemberPath="FullName"
+                                  SelectedItem="{Binding IssueBorrower, Mode=TwoWay}" />
+
+                        <TextBlock Text="Срок возврата" />
+                        <DatePicker Margin="0,2,0,8"
+                                    SelectedDate="{Binding IssueDueDate, Mode=TwoWay}" />
+
+                        <TextBlock Text="Примечание" />
+                        <TextBox Margin="0,2,0,8" Height="44"
+                                 AcceptsReturn="True" TextWrapping="Wrap"
+                                 Text="{Binding IssueComment, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Button Content="Выдать" Padding="12,3" HorizontalAlignment="Left"
+                                Command="{Binding IssueCommand}" />
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Выбранная выдача" Padding="6" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="Новый срок (для продления)" />
+                        <DatePicker Margin="0,2,0,8"
+                                    SelectedDate="{Binding ExtendDueDate, Mode=TwoWay}" />
+                        <Button Content="Продлить" Padding="12,3" HorizontalAlignment="Left"
+                                Margin="0,0,0,8"
+                                Command="{Binding ExtendCommand}" />
+
+                        <CheckBox Content="Вернуть неисправным"
+                                  IsChecked="{Binding ReturnBroken, Mode=TwoWay}"
+                                  Margin="0,0,0,4" />
+
+                        <TextBlock Text="Комментарий к возврату" />
+                        <TextBox Margin="0,2,0,8" Height="44"
+                                 AcceptsReturn="True" TextWrapping="Wrap"
+                                 Text="{Binding ReturnComment, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Button Content="Вернуть" Padding="12,3" HorizontalAlignment="Left"
+                                Command="{Binding ReturnCommand}" />
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="История выбранной выдачи" Padding="6">
+                    <ListBox Height="160" ItemsSource="{Binding Events}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,2">
+                                    <TextBlock>
+                                        <Run Text="{Binding TypeText}" FontWeight="Bold" />
+                                        <Run Text=" · " />
+                                        <Run Text="{Binding OccurredText}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Details}"
+                                               TextWrapping="Wrap" Foreground="Gray" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

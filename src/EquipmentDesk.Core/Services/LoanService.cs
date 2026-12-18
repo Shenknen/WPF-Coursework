@@ -263,4 +263,57 @@ public class LoanService
 
         return loans;
     }
+
+    public async Task<EquipmentLoan?> GetByIdAsync(int id)
+    {
+        return await _db.Loans
+            .AsNoTracking()
+            .Include(l => l.EquipmentItem)
+            .Include(l => l.Borrower)
+            .FirstOrDefaultAsync(l => l.Id == id);
+    }
+
+    /// <summary>
+    /// Список выдач для экрана «Выдачи и возвраты»: статус + поиск.
+    /// Текстовый поиск — в памяти из-за регистра кириллицы в SQLite.
+    /// </summary>
+    public async Task<List<EquipmentLoan>> SearchAsync(LoanFilter filter)
+    {
+        var now = DateTime.UtcNow;
+
+        IQueryable<EquipmentLoan> query = _db.Loans
+            .AsNoTracking()
+            .Include(l => l.EquipmentItem)
+            .Include(l => l.Borrower);
+
+        query = filter.State switch
+        {
+            LoanStateFilter.Open => query.Where(l => l.ReturnedAtUtc == null),
+            LoanStateFilter.Closed => query.Where(l => l.ReturnedAtUtc != null),
+            LoanStateFilter.Overdue => query.Where(l =>
+                l.ReturnedAtUtc == null && l.DueAtUtc < now),
+            _ => query
+        };
+
+        var loans = await query
+            .OrderBy(l => l.ReturnedAtUtc != null)
+            .ThenBy(l => l.DueAtUtc)
+            .ThenBy(l => l.Id)
+            .ToListAsync();
+
+        var text = filter.SearchText?.Trim();
+
+        if (!string.IsNullOrEmpty(text))
+        {
+            loans = loans
+                .Where(l =>
+                    l.EquipmentItem.InventoryNumber.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                    l.EquipmentItem.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                    l.Borrower.FullName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                    l.Borrower.GroupOrDepartment.Contains(text, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        return loans;
+    }
 }

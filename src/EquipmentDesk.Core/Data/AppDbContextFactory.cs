@@ -28,4 +28,3 @@ public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>, ID
 
     AppDbContext IDesignTimeDbContextFactory<AppDbContext>.CreateDbContext(string[] args) => CreateDbContext();
 }
-

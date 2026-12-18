@@ -1,40 +1,54 @@
 ﻿<Window x:Class="EquipmentDesk.Wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d"
+        xmlns:views="clr-namespace:EquipmentDesk.Wpf.Views"
         Title="КабинетУчёт"
-        Height="720" Width="1280"
-        MinHeight="720" MinWidth="1280"
+        Height="760" Width="1280"
+        MinHeight="600" MinWidth="1000"
         WindowStartupLocation="CenterScreen">
-    <Grid Margin="24">
+    <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="КабинетУчёт"
-                   FontSize="28"
-                   FontWeight="SemiBold" />
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right"
+                    Content="Обновить всё"
+                    Padding="12,4"
+                    VerticalAlignment="Center"
+                    Command="{Binding RefreshAllCommand}" />
 
-        <StackPanel Grid.Row="1" Margin="0,16,0,0">
-            <TextBlock Text="Файл базы данных:" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding DatabasePath}"
-                       TextWrapping="Wrap"
-                       Margin="0,4,0,0" />
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="КабинетУчёт"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Status}"
+                           VerticalAlignment="Center"
+                           Margin="16,0,0,0" />
+            </StackPanel>
+        </DockPanel>
 
-            <TextBlock Text="{Binding Status}"
-                       TextWrapping="Wrap"
-                       Margin="0,12,0,0" />
+        <TabControl Grid.Row="1">
+            <TabItem Header="Оборудование">
+                <views:EquipmentView DataContext="{Binding Equipment}" />
+            </TabItem>
+            <TabItem Header="Выдачи и возвраты">
+                <views:LoansView DataContext="{Binding Loans}" />
+            </TabItem>
+            <TabItem Header="Получатели">
+                <views:BorrowersView DataContext="{Binding Borrowers}" />
+            </TabItem>
+            <TabItem Header="Категории">
+                <views:CategoriesView DataContext="{Binding Categories}" />
+            </TabItem>
+        </TabControl>
 
-            <Button Content="Обновить"
-                    Command="{Binding RefreshCommand}"
-                    HorizontalAlignment="Left"
-                    Padding="16,6"
-                    Margin="0,12,0,0" />
-        </StackPanel>
+        <TextBlock Grid.Row="2"
+                   Text="{Binding DatabasePath}"
+                   Foreground="Gray"
+                   Margin="0,6,0,0" />
     </Grid>
 </Window>
